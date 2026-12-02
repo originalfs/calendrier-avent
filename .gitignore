@@ -1,0 +1,8 @@
+.env
+data/
+data-dev/
+node_modules/
+# Contenu personnel et configuration propre à une installation
+seed.json
+seed.local.json
+compose.override.yaml

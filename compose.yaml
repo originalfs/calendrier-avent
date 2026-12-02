@@ -1,0 +1,26 @@
+# 24 surprises pour toi : calendrier de l'Avent privé, un seul conteneur.
+# Démarrage : cp .env.example .env (puis ADMIN_PASSWORD), docker compose up -d
+# Mettre un reverse proxy HTTPS devant (Caddy, Traefik, tailscale serve…) : ne pas l'exposer tel quel sur Internet.
+services:
+  calendrier-avent:
+    build: .
+    image: calendrier-avent:1.0.0
+    container_name: calendrier-avent
+    restart: unless-stopped
+    user: "1001:100"                          # utilisateur non root ; le dossier de données doit lui appartenir
+    mem_limit: 128m                           # ~20 Mo au repos
+    memswap_limit: 128m
+    read_only: true
+    tmpfs:
+      - /tmp:size=8m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    env_file: ./.env
+    ports:
+      - "${HOST_PORT:-8086}:8080"
+    volumes:
+      - ${DATA_PATH:-./data}:/data            # calendrier.sqlite (+ WAL), images/, seed.json facultatif
+    logging:
+      options:
+        max-size: "5m"
+        max-file: "2"

@@ -1,0 +1,10 @@
+.git
+.env
+data
+data-dev
+node_modules
+scripts
+seed.json
+seed.local.json
+compose.override.yaml
+docs/images

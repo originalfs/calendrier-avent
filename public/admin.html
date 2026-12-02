@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Coulisses · 24 surprises</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0f2a1f">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/admin.css">
+  <script type="module" src="/admin.js"></script>
+</head>
+<body class="admin">
+  <main class="admin-page">
+    <header class="admin-head">
+      <div>
+        <p class="admin-kicker">Les coulisses du lutin</p>
+        <h1>24 surprises · administration</h1>
+      </div>
+      <div class="admin-head-actions" id="head-actions" hidden>
+        <a class="btn btn-small" href="/api/admin/export" download>Exporter</a>
+        <button class="btn btn-small" id="logout" type="button">Déconnexion</button>
+      </div>
+    </header>
+
+    <section id="login" class="panel login" hidden>
+      <form id="login-form" autocomplete="on">
+        <h2>Connexion</h2>
+        <label for="password">Mot de passe administrateur</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required minlength="1" maxlength="256">
+        <p class="form-error" id="login-error" role="alert"></p>
+        <button class="btn btn-gold" type="submit">Entrer</button>
+      </form>
+    </section>
+
+    <section id="dash" hidden>
+      <div class="panel watch" id="watch"></div>
+      <div class="panel todo" id="todo"></div>
+
+      <div class="panel cal-panel">
+        <div class="cal-head">
+          <h2>Le calendrier</h2>
+          <p class="help">Glisse la poignée <span aria-hidden="true">⠿</span> pour réorganiser les cases non ouvertes : les dates restent, les surprises bougent (indice, contenu, animation, photo). Les cases ouvertes sont verrouillées.</p>
+        </div>
+        <ul class="day-list" id="day-list"></ul>
+      </div>
+
+      <details class="panel settings">
+        <summary>Écran d'accueil et indices</summary>
+        <form id="settings-form" class="settings-body">
+          <label>Mot d'accueil (affiché à sa première visite, relisible ensuite)
+            <textarea name="welcomeText" rows="9" maxlength="5000"></textarea>
+          </label>
+          <p class="help" id="welcome-status"></p>
+          <label>Indices des cases verrouillées
+            <select name="hintMode">
+              <option value="eve">Visible seulement la veille (réorganisations invisibles)</option>
+              <option value="all">Tous visibles</option>
+            </select>
+          </label>
+          <p class="form-error" id="settings-error" role="alert"></p>
+          <div class="editor-actions">
+            <button type="submit" class="btn btn-gold">Enregistrer</button>
+            <button type="button" class="btn" id="welcome-preview">Prévisualiser l'accueil</button>
+            <button type="button" class="btn" id="welcome-reset">Le réafficher à sa prochaine visite</button>
+          </div>
+        </form>
+      </details>
+
+      <details class="panel journal">
+        <summary>Journal des actions</summary>
+        <ul id="events"></ul>
+      </details>
+    </section>
+  </main>
+
+  <dialog class="editor" id="editor" aria-labelledby="editor-title">
+    <form id="edit-form" class="editor-body" novalidate>
+      <header class="editor-head">
+        <h2 id="editor-title">Case</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Fermer">✕</button>
+      </header>
+      <p class="editor-status" id="editor-status"></p>
+      <div class="lock-banner" id="lock-banner" hidden>
+        <span>Case déjà ouverte : son contenu est protégé.</span>
+        <button type="button" class="btn btn-small" id="unlock-edit">Corriger quand même</button>
+      </div>
+
+      <fieldset class="content-fields" id="content-fields">
+        <legend>Surprise (ce qu'elle verra)</legend>
+        <label>Type
+          <select name="type">
+            <option value="physical">Cadeau physique</option>
+            <option value="voucher">Bon cadeau</option>
+            <option value="note">Petit mot</option>
+          </select>
+        </label>
+        <label>Titre <input name="title" maxlength="120" required></label>
+        <label>Indice <input name="hint" maxlength="300" required></label>
+        <label><span id="message-label">Message</span> <textarea name="message" rows="7" maxlength="5000"></textarea></label>
+        <p class="help">Une ligne vide sépare deux paragraphes.</p>
+        <label class="only-physical">Nom du cadeau (caché par défaut) <input name="giftName" maxlength="300"></label>
+        <label class="check"><input type="checkbox" name="festive"> Effet festif renforcé</label>
+        <div class="image-row">
+          <img id="image-preview" alt="" hidden>
+          <div class="image-actions">
+            <label>Photo (JPEG, PNG, WebP, 10 Mo max) <input type="file" id="image-input" accept="image/jpeg,image/png,image/webp"></label>
+            <button type="button" class="btn btn-small" id="image-remove" hidden>Retirer la photo</button>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Suivi (visible par toi seul)</legend>
+        <label class="check only-physical"><input type="checkbox" name="available"> Cadeau reçu, en ma possession</label>
+        <label class="check only-physical"><input type="checkbox" name="delivered"> Remis à elle</label>
+        <label class="check only-physical"><input type="checkbox" name="revealGiftName"> Lui révéler le nom du cadeau</label>
+        <label class="check only-voucher"><input type="checkbox" name="paperReady"> Version papier prête</label>
+        <label class="check only-voucher"><input type="checkbox" name="voucherUsed"> Bon utilisé</label>
+        <p class="help only-note">Rien à suivre pour un petit mot.</p>
+      </fieldset>
+
+      <p class="form-error" id="edit-error" role="alert"></p>
+      <div class="editor-actions">
+        <button type="submit" class="btn btn-gold">Enregistrer</button>
+        <button type="button" class="btn" id="btn-preview">Prévisualiser</button>
+      </div>
+
+      <div class="danger-zone" id="move-zone">
+        <div class="swap-row">
+          <label>Échanger avec la case
+            <select id="swap-target"></select>
+          </label>
+          <button type="button" class="btn btn-small" id="btn-swap">Échanger</button>
+        </div>
+        <div class="swap-row">
+          <label>Déplacer vers le (décale les cases entre les deux)
+            <select id="move-target"></select>
+          </label>
+          <button type="button" class="btn btn-small" id="btn-move">Déplacer</button>
+        </div>
+        <button type="button" class="btn btn-small" id="btn-early"></button>
+        <button type="button" class="btn btn-small btn-danger" id="btn-reset">Réinitialiser l'ouverture</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="reveal" id="reveal" aria-label="Aperçu">
+    <canvas class="fx" id="fx" aria-hidden="true"></canvas>
+    <div class="reveal-scroll" tabindex="-1" autofocus>
+      <p class="preview-tag">Aperçu : rien n'est enregistré</p>
+      <div class="reveal-stage" id="reveal-stage"></div>
+      <button class="btn btn-gold reveal-close" data-close>Fermer l'aperçu</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <svg class="sprite" width="0" height="0" aria-hidden="true">
+    <defs>
+      <linearGradient id="g-gold" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#f6e3a1"/><stop offset=".5" stop-color="#d4a94a"/><stop offset="1" stop-color="#a8792a"/>
+      </linearGradient>
+    </defs>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 1.5l2.6 6.9 7.4.4-5.8 4.6 2 7.1L12 16.4l-6.2 4.1 2-7.1L2 8.8l7.4-.4z"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 2.9 4.5 6.6 4.5c2.2 0 3.7 1.2 5.4 3.2 1.7-2 3.2-3.2 5.4-3.2 3.7 0 5.7 3.8 4.2 7.2C19.5 16.4 12 21 12 21z"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><path d="M3 9h18v4H3zM4.5 13h15v9h-15zM11 9h2v13h-2zM12 9c-2-4.5-7.5-5-6.5-1.8C6 8.5 9 9 12 9zm0 0c2-4.5 7.5-5 6.5-1.8C18 8.5 15 9 12 9z"/></symbol>
+    <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M2 6h20v4a2 2 0 0 0 0 4v4H2v-4a2 2 0 0 0 0-4zm13 1v2h1.5V7zm0 4v2h1.5v-2zm0 4v2h1.5v-2z" fill-rule="evenodd"/></symbol>
+    <symbol id="i-letter" viewBox="0 0 24 24"><path d="M2 5h20v14H2zm1.8 1.6L12 12.4l8.2-5.8z" fill-rule="evenodd"/></symbol>
+  </svg>
+</body>
+</html>
